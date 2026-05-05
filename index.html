@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>King's SOP — The Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–gold: #C9A84C;
+–gold-light: #E8C97A;
+–gold-dim: rgba(201,168,76,0.15);
+–black: #060606;
+–dark: #0e0e0e;
+–card: #131313;
+–card2: #181818;
+–border: #1f1f1f;
+–border2: #2a2a2a;
+–text: #ECECEC;
+–muted: #555;
+–dim: #333;
+–green: #3DBA6F;
+–green-dim: rgba(61,186,111,0.12);
+–red: #C84B4B;
+–red-dim: rgba(200,75,75,0.12);
+–blue: #4B8EC8;
+}
+
+html, body { height: 100%; background: var(–black); color: var(–text); font-family: ‘DM Mono’, monospace; overflow: hidden; }
+
+/* GRAIN */
+body::after {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image: url(“data:image/svg+xml,%3Csvg viewBox=‘0 0 512 512’ xmlns=‘http://www.w3.org/2000/svg’%3E%3Cfilter id=‘n’%3E%3CfeTurbulence type=‘fractalNoise’ baseFrequency=‘0.75’ numOctaves=‘4’ stitchTiles=‘stitch’/%3E%3C/filter%3E%3Crect width=‘100%25’ height=‘100%25’ filter=‘url(%23n)’ opacity=‘0.035’/%3E%3C/svg%3E”);
+pointer-events: none;
+z-index: 9999;
+}
+
+/* SLIDE SYSTEM */
+.deck { width: 100%; height: 100vh; position: relative; }
+
+.slide {
+position: absolute;
+inset: 0;
+display: flex;
+flex-direction: column;
+opacity: 0;
+transform: translateX(32px);
+transition: opacity 0.45s cubic-bezier(0.4,0,0.2,1), transform 0.45s cubic-bezier(0.4,0,0.2,1);
+pointer-events: none;
+}
+
+.slide.active {
+opacity: 1;
+transform: translateX(0);
+pointer-events: all;
+}
+
+.slide.exit {
+opacity: 0;
+transform: translateX(-32px);
+}
+
+/* SCROLL CONTAINER */
+.scroll-area {
+flex: 1;
+overflow-y: auto;
+padding: 48px 24px 100px;
+display: flex;
+flex-direction: column;
+align-items: center;
+}
+
+.scroll-area::-webkit-scrollbar { width: 2px; }
+.scroll-area::-webkit-scrollbar-track { background: transparent; }
+.scroll-area::-webkit-scrollbar-thumb { background: var(–border2); border-radius: 2px; }
+
+.inner { width: 100%; max-width: 700px; }
+
+/* TYPOGRAPHY */
+.eyebrow {
+font-size: 9px;
+letter-spacing: 0.4em;
+text-transform: uppercase;
+color: var(–gold);
+margin-bottom: 10px;
+}
+
+.slide-num {
+font-size: 9px;
+letter-spacing: 0.3em;
+color: var(–muted);
+text-transform: uppercase;
+margin-bottom: 6px;
+}
+
+h1.display {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(64px, 15vw, 120px);
+letter-spacing: 0.03em;
+line-height: 0.88;
+background: linear-gradient(140deg, #E8C97A 0%, #C9A84C 60%, #7A5E1A 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+background-clip: text;
+margin-bottom: 24px;
+}
+
+h2.section {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(38px, 8vw, 64px);
+letter-spacing: 0.04em;
+line-height: 0.95;
+color: var(–text);
+margin-bottom: 28px;
+}
+
+.serif-sub {
+font-family: ‘Instrument Serif’, serif;
+font-style: italic;
+font-size: 17px;
+color: var(–muted);
+line-height: 1.6;
+margin-bottom: 8px;
+}
+
+/* CARDS */
+.card {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 3px;
+padding: 20px 22px;
+margin-bottom: 10px;
+}
+
+.card.gold-border { border-color: rgba(201,168,76,0.35); }
+.card.green-border { border-color: rgba(61,186,111,0.3); }
+.card.red-border { border-color: rgba(200,75,75,0.3); }
+
+.card-eyebrow {
+font-size: 8px;
+letter-spacing: 0.35em;
+text-transform: uppercase;
+color: var(–gold);
+margin-bottom: 10px;
+padding-bottom: 10px;
+border-bottom: 1px solid var(–border);
+}
+
+.card-eyebrow.green { color: var(–green); }
+.card-eyebrow.red { color: var(–red); }
+.card-eyebrow.blue { color: var(–blue); }
+
+.card-title {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 28px;
+letter-spacing: 0.04em;
+color: var(–text);
+margin-bottom: 8px;
+}
+
+.card-body {
+font-size: 12px;
+line-height: 1.85;
+color: #777;
+}
+
+.card-body strong { color: var(–text); font-weight: 500; }
+.card-body .gold { color: var(–gold); }
+.card-body .green { color: var(–green); }
+.card-body .red { color: var(–red); }
+
+/* STEP ITEMS */
+.step {
+display: flex;
+gap: 18px;
+padding: 16px 0;
+border-bottom: 1px solid var(–border);
+align-items: flex-start;
+}
+.step:last-child { border-bottom: none; }
+
+.step-num {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 32px;
+color: var(–gold);
+line-height: 1;
+min-width: 36px;
+padding-top: 2px;
+}
+
+.step-body {}
+.step-title {
+font-size: 12px;
+font-weight: 500;
+color: var(–text);
+margin-bottom: 5px;
+letter-spacing: 0.05em;
+}
+.step-desc {
+font-size: 11px;
+line-height: 1.8;
+color: #666;
+}
+.step-desc strong { color: #999; font-weight: 500; }
+
+/* STAT GRID */
+.stat-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 10px;
+margin-bottom: 12px;
+}
+
+.stat-grid.two { grid-template-columns: repeat(2, 1fr); }
+
+.stat-box {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 3px;
+padding: 18px 14px;
+text-align: center;
+}
+
+.stat-num {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 40px;
+color: var(–gold);
+line-height: 1;
+}
+
+.stat-num.green { color: var(–green); }
+.stat-num.red { color: var(–red); }
+
+.stat-label {
+font-size: 8px;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+color: var(–muted);
+margin-top: 6px;
+line-height: 1.5;
+}
+
+/* TIMELINE / SCHEDULE */
+.schedule { background: var(–card); border: 1px solid var(–border); border-radius: 3px; overflow: hidden; }
+
+.sched-item {
+display: flex;
+gap: 0;
+border-bottom: 1px solid var(–border);
+}
+.sched-item:last-child { border-bottom: none; }
+
+.sched-time {
+font-size: 10px;
+letter-spacing: 0.1em;
+color: var(–gold);
+padding: 16px 18px;
+min-width: 90px;
+border-right: 1px solid var(–border);
+display: flex;
+align-items: center;
+background: rgba(201,168,76,0.04);
+}
+
+.sched-content {
+padding: 14px 18px;
+flex: 1;
+}
+
+.sched-title {
+font-size: 11px;
+font-weight: 500;
+color: var(–text);
+margin-bottom: 4px;
+letter-spacing: 0.04em;
+}
+
+.sched-detail {
+font-size: 10px;
+color: #555;
+line-height: 1.7;
+}
+
+.sched-detail strong { color: #888; font-weight: 500; }
+
+.sched-badge {
+display: inline-block;
+font-size: 8px;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+padding: 2px 8px;
+border-radius: 2px;
+margin-left: 8px;
+vertical-align: middle;
+}
+
+.badge-gold { background: var(–gold-dim); color: var(–gold); border: 1px solid rgba(201,168,76,0.3); }
+.badge-green { background: var(–green-dim); color: var(–green); border: 1px solid rgba(61,186,111,0.3); }
+.badge-red { background: var(–red-dim); color: var(–red); border: 1px solid rgba(200,75,75,0.3); }
+
+/* IO TABLE */
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+.io-col {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 3px;
+padding: 18px;
+}
+
+.io-head {
+font-size: 8px;
+letter-spacing: 0.3em;
+text-transform: uppercase;
+padding-bottom: 12px;
+margin-bottom: 12px;
+border-bottom: 1px solid var(–border);
+}
+
+.io-head.input { color: var(–gold); }
+.io-head.output { color: var(–green); }
+
+.io-row {
+display: flex;
+gap: 10px;
+align-items: flex-start;
+padding: 7px 0;
+border-bottom: 1px solid #161616;
+font-size: 11px;
+color: #666;
+line-height: 1.5;
+}
+.io-row:last-child { border-bottom: none; }
+
+.io-dot { width: 3px; height: 3px; border-radius: 50%; background: var(–gold); margin-top: 6px; flex-shrink: 0; }
+.io-dot.g { background: var(–green); }
+
+/* RULE LIST */
+.rule-list { background: var(–card); border: 1px solid var(–border); border-radius: 3px; padding: 4px 20px; }
+
+.rule {
+display: flex;
+gap: 16px;
+padding: 16px 0;
+border-bottom: 1px solid var(–border);
+align-items: flex-start;
+}
+.rule:last-child { border-bottom: none; }
+
+.rule-n {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 26px;
+color: var(–gold);
+min-width: 28px;
+line-height: 1.1;
+}
+
+.rule-t {
+font-size: 12px;
+font-weight: 500;
+color: var(–text);
+margin-bottom: 4px;
+letter-spacing: 0.03em;
+}
+
+.rule-d {
+font-size: 11px;
+color: var(–muted);
+line-height: 1.75;
+}
+
+/* COVER */
+.cover-slide {
+justify-content: center;
+align-items: center;
+text-align: center;
+padding: 40px 32px 100px;
+gap: 0;
+}
+
+.cover-tag {
+font-size: 9px;
+letter-spacing: 0.45em;
+text-transform: uppercase;
+color: var(–gold);
+margin-bottom: 20px;
+}
+
+.cover-divider {
+width: 48px;
+height: 1px;
+background: var(–gold);
+margin: 20px auto;
+opacity: 0.6;
+}
+
+.cover-desc {
+max-width: 380px;
+font-size: 12px;
+line-height: 1.9;
+color: var(–muted);
+}
+
+/* WARNING BOX */
+.warning {
+background: var(–red-dim);
+border: 1px solid rgba(200,75,75,0.3);
+border-radius: 3px;
+padding: 14px 18px;
+font-size: 11px;
+color: #a06060;
+line-height: 1.8;
+margin-bottom: 10px;
+}
+
+.warning strong { color: var(–red); font-weight: 500; }
+
+.success {
+background: var(–green-dim);
+border: 1px solid rgba(61,186,111,0.3);
+border-radius: 3px;
+padding: 14px 18px;
+font-size: 11px;
+color: #4a8a5e;
+line-height: 1.8;
+margin-bottom: 10px;
+}
+
+.success strong { color: var(–green); font-weight: 500; }
+
+/* DIVIDER */
+.section-div {
+height: 1px;
+background: var(–border);
+margin: 20px 0;
+}
+
+/* NAV BAR */
+.navbar {
+position: fixed;
+bottom: 0;
+left: 0;
+right: 0;
+height: 72px;
+background: rgba(6,6,6,0.92);
+backdrop-filter: blur(16px);
+border-top: 1px solid var(–border);
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 24px;
+z-index: 1000;
+}
+
+.nav-btn {
+background: none;
+border: 1px solid var(–border);
+color: var(–muted);
+cursor: pointer;
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+padding: 8px 16px;
+border-radius: 2px;
+transition: all 0.2s;
+}
+
+.nav-btn:hover { border-color: var(–gold); color: var(–gold); }
+.nav-btn:disabled { opacity: 0.2; cursor: default; }
+.nav-btn:disabled:hover { border-color: var(–border); color: var(–muted); }
+
+.nav-center {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 8px;
+}
+
+.nav-dots {
+display: flex;
+gap: 7px;
+align-items: center;
+}
+
+.nav-dot {
+width: 4px;
+height: 4px;
+border-radius: 50%;
+background: var(–dim);
+transition: all 0.3s;
+cursor: pointer;
+}
+
+.nav-dot.active { background: var(–gold); transform: scale(1.5); }
+
+.nav-counter {
+font-size: 9px;
+letter-spacing: 0.2em;
+color: var(–muted);
+}
+</style>
+
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══════════════════════════════ SLIDE 0: COVER -->
+
+  <div class="slide active cover-slide" id="s0">
+    <div class="cover-tag">King's Standard Operating Procedure</div>
+    <h1 class="display" style="margin-bottom:0;">THE<br>MACHINE</h1>
+    <div class="cover-divider"></div>
+    <p class="serif-sub">The complete operating system.</p>
+    <p class="cover-desc">Every input. Every output. Every rule. Every number. Built to run with or without you at the controls.</p>
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 1: WHO -->
+
+  <div class="slide" id="s1">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">01 — The Who</div>
+        <h2 class="section">WHO YOU<br>TARGET</h2>
+
+```
+    <div class="card gold-border">
+      <div class="card-eyebrow">The Core Principle</div>
+      <div class="card-body" style="font-size:13px; color: #999; line-height:2;">
+        You don't DM <strong>followers</strong>. You DM <strong>active participants</strong>. Followers can be bots or dead accounts. <span class="gold">Likers are currently holding their phones.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Step 1 — Find Lookalike Accounts</div>
+      <div class="card-body">
+        Identify <strong>10–15 competitor accounts</strong> in your niche with <strong>50K+ followers</strong>. These are your source pools. Rotate them so you're not pulling from the same well every day.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Step 2 — Hit the Likes List</div>
+      <div class="card-body">
+        Go to their <strong>most recent post (under 2 hours old)</strong>. Open the Likes list. These are live, active people. This is your targeting system.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Step 3 — Vet Every Profile</div>
+      <div class="card-body">
+        <strong>Consumer vs Creator:</strong> If their bio has a link or looks like a manager/creator — <span class="red">skip</span>. You want buyers, not competitors.<br><br>
+        <strong>Recency check:</strong> Only DM people who posted or liked something in the <strong>last 24 hours</strong>. Dead accounts waste your send count.<br><br>
+        <strong>Advanced Search:</strong> Use X's advanced search for niche-specific keywords (e.g. "who's awake"). Sort by <strong>Latest</strong>. Hit those users immediately while they're live.
+      </div>
+    </div>
+
+    <div class="success">
+      <strong>The mental model:</strong> You're not mass blasting. You're a sniper pulling from a warm list of people who are provably active, provably interested, and provably on their phone right now.
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 2: THE NUMBERS -->
+
+  <div class="slide" id="s2">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">02 — The Numbers</div>
+        <h2 class="section">VOLUME<br>TARGETS</h2>
+
+```
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-num">200</div>
+        <div class="stat-label">Daily Floor<br>(Minimum)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color: var(--green);">450</div>
+        <div class="stat-label">Target<br>(Full Effort)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">500</div>
+        <div class="stat-label">Max Before<br>Rate Limit</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-num">31%</div>
+        <div class="stat-label">Response Rate<br>(Your Current)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color: var(--green);">50+</div>
+        <div class="stat-label">Open Convos<br>Target Daily</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color: var(--gold);">5–8</div>
+        <div class="stat-label">Closes Per Day<br>At Full Volume</div>
+      </div>
+    </div>
+
+    <div class="card gold-border">
+      <div class="card-eyebrow">Anti-Ban Protocol — Tiered Batches</div>
+      <div class="card-body">
+        <strong>Never send 500 at once.</strong> X will rate-limit or flag the account. Split into <strong>4 blocks of 125</strong> spaced throughout the day.<br><br>
+        <span class="gold">50% of total volume (250 DMs) goes in the 8PM–11PM window.</span> This is when conversion rates are highest and response times are fastest. Guard this window.
+      </div>
+    </div>
+
+    <div class="warning">
+      <strong>The Burn Rate:</strong> Expect 10% of sends to result in a "Message Request" ignore. That's math, not failure. At 500 sends, 50 ignored is on target.
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 3: RT GROUPS -->
+
+  <div class="slide" id="s3">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">03 — Traffic Engine</div>
+        <h2 class="section">RT GROUPS<br>& HIJACKING</h2>
+
+```
+    <div class="card gold-border">
+      <div class="card-eyebrow">Why This Exists</div>
+      <div class="card-body" style="color: #888; font-size:13px; line-height:2;">
+        When a lead clicks through from a DM, your profile can't look like a ghost town. RT Groups and Hijacking manufacture <strong>social proof and algorithmic velocity</strong> before the lead even reads your bio.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Retweet Groups — How It Works</div>
+      <div class="card-body">
+        <strong>Platform:</strong> Hosted on X.<br><br>
+        <strong>The Round:</strong> At a set time (e.g. 1:00 PM), everyone drops a link to their latest post. You must Like and Retweet every link in the list within <strong>15–30 minutes</strong>. 50+ accounts do the same for you.<br><br>
+        <strong>The Result:</strong> X's algorithm sees velocity — 50+ engagements in minutes — and pushes your post into the <span class="gold">For You feed of non-followers</span>. Free reach. Real engagement signals.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Hijacking — The Top Reply Method</div>
+      <div class="card-body">
+        <strong>Setup:</strong> Turn on post notifications for the <strong>top 20 biggest accounts</strong> in your niche.<br><br>
+        <strong>Execution:</strong> The second they post, reply with a high-quality hook — a provocative question or a visually striking media clip.<br><br>
+        <strong>The Win:</strong> If your reply gets liked by your RT group or the big account itself, you become the <span class="gold">top-level comment</span>. Thousands of people see their post, your profile link appears first. <strong>Free, high-intent traffic.</strong><br><br>
+        <span class="green">This is the most efficient organic traffic method available. It costs nothing except speed.</span>
+      </div>
+    </div>
+
+    <div class="success">
+      <strong>Combined effect:</strong> RT Groups boost your posts. Hijacking puts you in front of someone else's audience. Together they make your profile look active and worth clicking before the DM even lands.
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 4: THE FUNNEL -->
+
+  <div class="slide" id="s4">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">04 — Conversion</div>
+        <h2 class="section">THE CLOSE<br>SEQUENCE</h2>
+
+```
+    <div class="card" style="background: var(--card2); padding: 4px 20px;">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">The Opener</div>
+          <div class="step-desc">Personalized. Direct. Creates curiosity. <strong>"okay [name] so you're just gonna follow and not say anything?"</strong> — low pressure, opens a door. Never generic. Never salesy. They should feel called out, not pitched.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Build Desire — One Exchange Minimum</div>
+          <div class="step-desc">They responded. <strong>Do not go to price yet.</strong> Build the image. Make them curious about what's on the other side. <strong>"the stuff on my page is literally the pg version. what's on the other side is a different situation entirely 👀"</strong> — let them ask for it. Pulling beats pushing every time.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">The Price Drop</div>
+          <div class="step-desc">Once desire is built, name it clean. <strong>Always include all three payment methods:</strong> CashApp $[tag] · Apple Pay [number] · Venmo [tag]. One method missing = one reason not to pay. Remove every friction point.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">The Upsell — 20 Minutes After Payment</div>
+          <div class="step-desc">The moment someone pays, <strong>set a 20-minute timer</strong>. When it fires, hit them with the Vault offer. They just bought. Buyer momentum is real. This is your highest conversion window of the entire funnel.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">The Follow-Up (Quiet ≠ No)</div>
+          <div class="step-desc">24 hours after a non-response to price: <strong>"lol you went ghost on me 👀 thought you were serious"</strong> — no re-pitch. No desperation. Just re-open the door. Let them explain themselves. If they re-engage, close again.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 5: DAILY SCHEDULE -->
+
+  <div class="slide" id="s5">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">05 — Daily Operations</div>
+        <h2 class="section">THE DAY<br>IN ORDER</h2>
+
+```
+    <div class="schedule">
+      <div class="sched-item">
+        <div class="sched-time">09:00 AM</div>
+        <div class="sched-content">
+          <div class="sched-title">Post #1 + 100 DMs <span class="sched-badge badge-gold">Cold Outreach</span></div>
+          <div class="sched-detail">First post goes up. First batch of 125 sends from the Liker Strategy. Vetting every profile — consumer only, active in last 24hrs.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">10:00 AM</div>
+        <div class="sched-content">
+          <div class="sched-title">RT Group Round <span class="sched-badge badge-gold">Boost Post #1</span></div>
+          <div class="sched-detail">Drop Post #1 link in the round. Like and RT every link in the list within 15–30 mins. This triggers the algorithm on your morning post.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">01:00 PM</div>
+        <div class="sched-content">
+          <div class="sched-title">Post #2 + 125 DMs <span class="sched-badge badge-gold">Follow-Ups</span></div>
+          <div class="sched-detail">Second post. Second batch. These 125 are follow-ups to morning non-responses + fresh targets from new lookalike posts.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">05:00 PM</div>
+        <div class="sched-content">
+          <div class="sched-title">125 DMs <span class="sched-badge badge-gold">New Leads</span></div>
+          <div class="sched-detail">Third batch. Fresh Liker lists from afternoon posts on lookalike accounts. Work all active afternoon conversations toward the close.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">08:00 PM</div>
+        <div class="sched-content">
+          <div class="sched-title">Post #3 + 125 DMs + Hijacking <span class="sched-badge badge-green">Prime Time</span></div>
+          <div class="sched-detail"><strong>This is the money window.</strong> 50% of your closes happen here. Third post up. Final batch of 125. Hijack 3–5 big account posts the moment they drop. Reply with hook immediately.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">08:20 PM</div>
+        <div class="sched-content">
+          <div class="sched-title">Upsell Clock <span class="sched-badge badge-green">The Vault</span></div>
+          <div class="sched-detail">Check everyone who paid at 8PM. Hit them with the Vault offer exactly 20 minutes after payment. Buyer momentum is at its peak. This is the highest-conversion moment in the entire funnel.</div>
+        </div>
+      </div>
+      <div class="sched-item">
+        <div class="sched-time">11:00 PM</div>
+        <div class="sched-content">
+          <div class="sched-title">Day Audit <span class="sched-badge badge-red">Non-Negotiable</span></div>
+          <div class="sched-detail">Write the numbers. Total sends. Total responses. Total closes. Total revenue. <strong>Face the truth every single day.</strong> If inputs were low, you know exactly why tomorrow is slow before it happens.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 6: INPUTS vs OUTPUTS -->
+
+  <div class="slide" id="s6">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">06 — Mechanics</div>
+        <h2 class="section">IN vs<br>OUT</h2>
+
+```
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="io-head input">↓ Inputs You Control</div>
+        <div class="io-row"><div class="io-dot"></div>Sends per day (450+ target)</div>
+        <div class="io-row"><div class="io-dot"></div>Liker targeting quality</div>
+        <div class="io-row"><div class="io-dot"></div>Desire built before price</div>
+        <div class="io-row"><div class="io-dot"></div>All 3 payment methods offered</div>
+        <div class="io-row"><div class="io-dot"></div>Follow-up within 24hrs</div>
+        <div class="io-row"><div class="io-dot"></div>Upsell at 20-min mark</div>
+        <div class="io-row"><div class="io-dot"></div>RT Round participation</div>
+        <div class="io-row"><div class="io-dot"></div>Hijacking speed (first reply)</div>
+        <div class="io-row"><div class="io-dot"></div>3 posts per day minimum</div>
+        <div class="io-row"><div class="io-dot"></div>Daily audit completed</div>
+      </div>
+      <div class="io-col">
+        <div class="io-head output">↑ Outputs You Earn</div>
+        <div class="io-row"><div class="io-dot g"></div>Cash same day</div>
+        <div class="io-row"><div class="io-dot g"></div>50+ live conversations</div>
+        <div class="io-row"><div class="io-dot g"></div>Upsell revenue on top</div>
+        <div class="io-row"><div class="io-dot g"></div>Profile social proof</div>
+        <div class="io-row"><div class="io-dot g"></div>Algorithm push (For You)</div>
+        <div class="io-row"><div class="io-dot g"></div>High-intent inbound traffic</div>
+        <div class="io-row"><div class="io-dot g"></div>Brand credibility growth</div>
+        <div class="io-row"><div class="io-dot g"></div>@imkingtate audience growth</div>
+        <div class="io-row"><div class="io-dot g"></div>Future course/consulting proof</div>
+        <div class="io-row"><div class="io-dot g"></div>Hireable system documented</div>
+      </div>
+    </div>
+
+    <div class="card gold-border">
+      <div class="card-body" style="color: var(--gold); font-size:12px; line-height:2; text-align:center;">
+        Outputs are a direct reflection of inputs.<br>When money slows — audit the inputs first. Not the model.
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 7: CONTENT SYSTEM -->
+
+  <div class="slide" id="s7">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">07 — @imkingtate</div>
+        <h2 class="section">CONTENT<br>SYSTEM</h2>
+
+```
+    <div class="card gold-border">
+      <div class="card-eyebrow">The Only Format That Compounds</div>
+      <div class="card-body" style="font-size:15px; color: #aaa; line-height:2.2;">
+        "Here's what I actually did.<br>
+        Here's what happened.<br>
+        Here's what it means."
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">What It Is NOT</div>
+      <div class="card-body">Not tips. Not generic motivation. Not "here's what I learned." <strong>Proof. Always proof.</strong> The model working in real time is the content. Every post is a future client, speaking invite, or press story pre-loaded.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">The Compounding Logic</div>
+      <div class="card-body">
+        Without the brand — you're cold every time you enter a DM.<br><br>
+        With the brand — they arrive <strong>60% sold</strong> before you say a word. The content does the trust-building. You just close.<br><br>
+        This is why the 3 posts per day schedule is non-negotiable. Not just for reach. For <span class="gold">pre-warming every single lead you'll ever contact.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-eyebrow">Long Game Unlocks (In Order)</div>
+      <div class="card-body">
+        <strong>Now:</strong> Brand pre-warms DM leads → higher close rate<br>
+        <strong>Next:</strong> Audience grows → inbound conversations<br>
+        <strong>Then:</strong> Course / Consulting / Speaking<br>
+        <strong>Eventually:</strong> Forbes. The press story. The proof of concept made public.
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 8: ANTI-DRIFT RULES -->
+
+  <div class="slide" id="s8">
+    <div class="scroll-area">
+      <div class="inner">
+        <div class="slide-num">08 — Anti-Drift Protocol</div>
+        <h2 class="section">THE<br>RULES</h2>
+
+```
+    <div class="rule-list">
+      <div class="rule">
+        <div class="rule-n">01</div>
+        <div>
+          <div class="rule-t">Slow days are input problems. Not model problems.</div>
+          <div class="rule-d">The model is proven. $120K at 22. $4,300 last month. When money slows, open the audit. Count the sends. Count the follow-ups. The answer is always in the inputs.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">02</div>
+        <div>
+          <div class="rule-t">Never skip the desire-building step.</div>
+          <div class="rule-d">Opener → one exchange → price. Every time. No exceptions. Price before desire is a lost sale you earned with a working opener. Don't waste it.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">03</div>
+        <div>
+          <div class="rule-t">Quiet is not no. Follow up within 24 hours.</div>
+          <div class="rule-d">"lol you went ghost on me 👀 thought you were serious." No re-pitch. No desperation. Just re-open the door. Silence means the close didn't land hard enough — not that they don't want it.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">04</div>
+        <div>
+          <div class="rule-t">All three payment methods. Every close. No exceptions.</div>
+          <div class="rule-d">CashApp. Apple Pay. Venmo. One missing = one reason they don't pay. You can't control their bank. You can control your checkout.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">05</div>
+        <div>
+          <div class="rule-t">Set the upsell timer the moment payment clears.</div>
+          <div class="rule-d">20 minutes. Not 30. Not "later." The buyer is still warm. Momentum is real. This is the easiest money in the entire funnel and it gets missed most often.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">06</div>
+        <div>
+          <div class="rule-t">The prime time window is sacred.</div>
+          <div class="rule-d">8PM–11PM. 50% of your volume goes here. Guard it. Nothing competes with this block. This is when the money happens.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">07</div>
+        <div>
+          <div class="rule-t">Post three times a day no matter what.</div>
+          <div class="rule-d">Every silent day on @imkingtate is a warm lead that stays cold. The content pre-sells before you arrive in the DM. Silence there costs you here.</div>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-n">08</div>
+        <div>
+          <div class="rule-t">Audit every night. Write the numbers. Face them.</div>
+          <div class="rule-d">Sends. Responses. Closes. Revenue. You cannot fix what you don't measure. The audit tells you tomorrow's story the night before.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- ═══════════════════════════════ SLIDE 9: NORTH STAR -->
+
+  <div class="slide cover-slide" id="s9">
+    <div class="cover-tag">When The Feeling Tries To Lie To You</div>
+    <h1 class="display" style="font-size: clamp(52px, 12vw, 96px); margin-bottom:0;">THE<br>INPUTS<br>ARE<br>THE<br>LEVER.</h1>
+    <div class="cover-divider"></div>
+    <p class="cover-desc">Pull it every day and the outputs are inevitable. The model is not broken. The model is proven. Get back to work.</p>
+    <p style="margin-top:28px; font-size:9px; letter-spacing:0.4em; color:var(--gold); text-transform:uppercase;">King's SOP — Stay The Course</p>
+  </div>
+
+</div>
+
+<!-- NAVBAR -->
+
+<nav class="navbar">
+  <button class="nav-btn" id="prev">← Back</button>
+  <div class="nav-center">
+    <div class="nav-dots" id="dots"></div>
+    <div class="nav-counter" id="counter">1 / 10</div>
+  </div>
+  <button class="nav-btn" id="next">Next →</button>
+</nav>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const dotsEl = document.getElementById('dots');
+  const counterEl = document.getElementById('counter');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const total = slides.length;
+  let cur = 0;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => go(i);
+    dotsEl.appendChild(d);
+  });
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    dotsEl.children[cur].classList.remove('active');
+    cur = (n + total) % total;
+    slides[cur].classList.add('active');
+    dotsEl.children[cur].classList.add('active');
+    counterEl.textContent = `${cur + 1} / ${total}`;
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === total - 1;
+    // scroll to top
+    const sa = slides[cur].querySelector('.scroll-area');
+    if (sa) sa.scrollTop = 0;
+  }
+
+  prevBtn.onclick = () => go(cur - 1);
+  nextBtn.onclick = () => go(cur + 1);
+  prevBtn.disabled = true;
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') go(cur + 1);
+    if (e.key === 'ArrowLeft') go(cur - 1);
+  });
+
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.touches[0].clientX, {passive:true});
+  document.addEventListener('touchend', e => {
+    const diff = tx - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) diff > 0 ? go(cur + 1) : go(cur - 1);
+  }, {passive:true});
+</script>
+
+</body>
+</html>
